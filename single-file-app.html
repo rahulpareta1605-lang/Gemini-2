@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gemini 2.0 Ultra - Fast AI</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- React & Babel for Single File -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Google Gemini SDK -->
+    <script type="importmap">
+    {
+      "imports": {
+        "@google/generative-ai": "https://esm.run/@google/generative-ai"
+      }
+    }
+    </script>
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .glass-effect { background: rgba(255, 255, 255, 0.8); backdrop-filter: blur(10px); }
+        .custom-scrollbar::-webkit-scrollbar { width: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #e5e5e5; border-radius: 10px; }
+    </style>
+</head>
+<body class="bg-[#f9f9f9]">
+    <div id="root"></div>
+
+    <script type="text/babel" data-type="module">
+        import { GoogleGenerativeAI } from "@google/generative-ai";
+
+        const { useState, useEffect, useRef } = React;
+
+        const App = () => {
+            const [messages, setMessages] = useState([
+                { role: 'model', content: "Hello! I am Gemini 2.0 Ultra. How can I help you today?", timestamp: Date.now() }
+            ]);
+            const [input, setInput] = useState('');
+            const [isLoading, setIsLoading] = useState(false);
+            const [apiKey, setApiKey] = useState('');
+            const [showSettings, setShowSettings] = useState(false);
+            const messagesEndRef = useRef(null);
+
+            const scrollToBottom = () => {
+                messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+            };
+
+            useEffect(() => {
+                scrollToBottom();
+            }, [messages]);
+
+            const handleSend = async () => {
+                if (!input.trim() || isLoading) return;
+                
+                const userMsg = { role: 'user', content: input, timestamp: Date.now() };
+                setMessages(prev => [...prev, userMsg]);
+                setInput('');
+                setIsLoading(true);
+
+                try {
+                    // Note: In a real app, you'd want to handle the API key securely.
+                    // For this single file, we use a prompt or setting.
+                    const genAI = new GoogleGenerativeAI(apiKey || "YOUR_API_KEY_HERE");
+                    const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
+
+                    const result = await model.generateContent(input);
+                    const response = await result.response;
+                    const text = response.text();
+
+                    setMessages(prev => [...prev, { role: 'model', content: text, timestamp: Date.now() }]);
+                } catch (error) {
+                    console.error(error);
+                    setMessages(prev => [...prev, { role: 'model', content: "Error: Please check your API key and connection.", timestamp: Date.now() }]);
+                } finally {
+                    setIsLoading(false);
+                }
+            };
+
+            const downloadImage = (url) => {
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = `image-${Date.now()}.png`;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+            };
+
+            return (
+                <div className="flex h-screen overflow-hidden">
+                    {/* Sidebar */}
+                    <div className="w-64 bg-white border-r border-gray-200 flex flex-col hidden md:flex">
+                        <div className="p-6">
+                            <h2 className="text-xl font-bold flex items-center gap-2">
+                                <span className="p-1 bg-black text-white rounded">G</span> Gemini 2.0
+                            </h2>
+                        </div>
+                        <div className="flex-1 overflow-y-auto px-4">
+                            <button className="w-full flex items-center gap-2 p-3 bg-gray-50 border border-gray-200 rounded-xl text-sm font-medium hover:bg-gray-100 transition-all mb-4">
+                                <i data-lucide="plus" class="w-4 h-4"></i> New Chat
+                            </button>
+                        </div>
+                        <div className="p-4 border-t border-gray-100">
+                            <button 
+                                onClick={() => setShowSettings(!showSettings)}
+                                className="w-full flex items-center gap-2 p-3 hover:bg-gray-50 rounded-xl text-sm text-gray-600"
+                            >
+                                <i data-lucide="settings" class="w-4 h-4"></i> Settings
+                            </button>
+                        </div>
+                    </div>
+
+                    {/* Main Chat Area */}
+                    <div className="flex-1 flex flex-col bg-white relative">
+                        {/* Header */}
+                        <div className="p-4 border-b border-gray-100 flex justify-between items-center glass-effect sticky top-0 z-10">
+                            <h3 className="font-semibold text-gray-700">Gemini 3.1 Flash Lite</h3>
+                            <div className="flex gap-2">
+                                <button className="p-2 hover:bg-gray-50 rounded-full text-gray-500">
+                                    <i data-lucide="share-2" class="w-5 h-5"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        {/* Messages */}
+                        <div className="flex-1 overflow-y-auto p-4 md:p-8 space-y-6 custom-scrollbar">
+                            <div className="max-w-3xl mx-auto space-y-6">
+                                {messages.map((msg, i) => (
+                                    <div key={i} className={`flex gap-4 ${msg.role === 'user' ? 'flex-row-reverse' : ''}`}>
+                                        <div className={`w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 ${msg.role === 'user' ? 'bg-gray-100' : 'bg-black text-white'}`}>
+                                            <i data-lucide={msg.role === 'user' ? 'user' : 'bot'} class="w-5 h-5"></i>
+                                        </div>
+                                        <div className={`p-4 rounded-2xl max-w-[85%] ${msg.role === 'user' ? 'bg-black text-white rounded-tr-none' : 'bg-gray-50 border border-gray-100 rounded-tl-none shadow-sm'}`}>
+                                            <p className="text-sm leading-relaxed whitespace-pre-wrap">{msg.content}</p>
+                                        </div>
+                                    </div>
+                                ))}
+                                {isLoading && (
+                                    <div className="flex gap-4">
+                                        <div className="w-8 h-8 bg-black text-white rounded-lg flex items-center justify-center animate-pulse">
+                                            <i data-lucide="bot" class="w-5 h-5"></i>
+                                        </div>
+                                        <div className="p-4 bg-gray-50 border border-gray-100 rounded-2xl rounded-tl-none animate-pulse">
+                                            <div className="h-3 w-12 bg-gray-200 rounded"></div>
+                                        </div>
+                                    </div>
+                                )}
+                                <div ref={messagesEndRef} />
+                            </div>
+                        </div>
+
+                        {/* Input Area */}
+                        <div className="p-4 md:p-6 bg-white border-t border-gray-100">
+                            <div className="max-w-3xl mx-auto relative">
+                                <textarea 
+                                    value={input}
+                                    onChange={(e) => setInput(e.target.value)}
+                                    onKeyDown={(e) => e.key === 'Enter' && !e.shiftKey && (e.preventDefault(), handleSend())}
+                                    placeholder="Type your message..."
+                                    className="w-full bg-gray-50 border border-gray-200 rounded-2xl p-4 pr-12 focus:outline-none focus:ring-2 focus:ring-black/5 min-h-[56px] max-h-40 resize-none text-sm transition-all shadow-sm"
+                                    rows="1"
+                                />
+                                <button 
+                                    onClick={handleSend}
+                                    disabled={!input.trim() || isLoading}
+                                    className="absolute right-3 bottom-3 p-2 bg-black text-white rounded-xl hover:bg-gray-800 disabled:bg-gray-200 transition-all active:scale-95 shadow-lg"
+                                >
+                                    <i data-lucide="send" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                            <p className="text-[10px] text-gray-400 text-center mt-3">Gemini 2.0 Ultra can make mistakes. Check important info.</p>
+                        </div>
+                    </div>
+
+                    {/* Settings Modal */}
+                    {showSettings && (
+                        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+                            <div className="bg-white w-full max-w-md rounded-3xl p-8 shadow-2xl">
+                                <h3 className="text-xl font-bold mb-6">Settings</h3>
+                                <div className="space-y-4">
+                                    <label className="block text-sm font-medium text-gray-700">Gemini API Key</label>
+                                    <input 
+                                        type="password"
+                                        placeholder="Enter your API Key"
+                                        value={apiKey}
+                                        onChange={(e) => setApiKey(e.target.value)}
+                                        className="w-full p-4 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-black outline-none transition-all"
+                                    />
+                                    <p className="text-xs text-gray-400">Your key is kept in-memory and not stored on any server.</p>
+                                </div>
+                                <div className="mt-8 flex gap-3">
+                                    <button 
+                                        onClick={() => setShowSettings(false)}
+                                        className="flex-1 py-3 border border-gray-200 rounded-xl font-semibold hover:bg-gray-50"
+                                    >
+                                        Close
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+
+        // Initialize Lucide icons
+        setTimeout(() => lucide.createIcons(), 500);
+    </script>
+</body>
+</html>
